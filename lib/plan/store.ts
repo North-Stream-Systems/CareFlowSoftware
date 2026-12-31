@@ -14,6 +14,12 @@ const memory = (g.planMemory ??= { tasks: new Map(), keys: new Map() });
 
 export const storeReady = () => useMemory || Boolean(url && token);
 
+export function signingSecret(): string {
+  if (token) return token;
+  if (useMemory) return "local-development-only";
+  throw new Error("Plan database is not connected.");
+}
+
 async function redis<T>(...command: (string | number)[]): Promise<T> {
   if (!url || !token) throw new Error("Plan database is not connected.");
   const res = await fetch(url, {

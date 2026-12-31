@@ -1,28 +1,32 @@
 import { createHash, createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { signingSecret, storeReady } from "./store";
 import { PEOPLE } from "./types";
 
 export const COOKIE = "plan_session";
 const DAYS = 30;
 
-const password = () => process.env.PLAN_PASSWORD ?? "";
-const secret = () => process.env.PLAN_SESSION_SECRET ?? "";
+// One account each. Passwords are set in Vercel, e.g. PLAN_PASSWORD_CAMERON.
+const password = (name: string) =>
+  PEOPLE.includes(name) ? process.env[`PLAN_PASSWORD_${name.toUpperCase()}`] ?? "" : "";
 
-/** Refuses to run with a short password or secret, so the plan can't go live unprotected. */
-export const authReady = () => password().length >= 12 && secret().length >= 32;
+/** Every account needs a password of 8 or more characters before the page switches on. */
+export const authReady = () => PEOPLE.every((name) => password(name).length >= 8);
 
 const digest = (v: string) => createHash("sha256").update(v).digest();
 export const same = (a: string, b: string) => timingSafeEqual(digest(a), digest(b));
 
-// The password is part of the key, so changing it signs everyone out.
-const sign = (body: string) => createHmac("sha256", `${secret()}:${password()}`).update(body).digest("base64url");
+// Signed with the database token, which only the server knows. The person's password is
+// part of the key too, so changing it signs that person out everywhere.
+const sign = (body: string, name: string) =>
+  createHmac("sha256", `${signingSecret()}:${password(name)}`).update(body).digest("base64url");
 
-export const checkPassword = (given: string) => authReady() && same(given, password());
+export const checkPassword = (name: string, given: string) => authReady() && same(given, password(name));
 
 export function setSession(res: NextResponse, name: string) {
   const body = Buffer.from(JSON.stringify({ name, exp: Date.now() + DAYS * 864e5 })).toString("base64url");
-  res.cookies.set(COOKIE, `${body}.${sign(body)}`, {
+  res.cookies.set(COOKIE, `${body}.${sign(body, name)}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
@@ -33,12 +37,12 @@ export function setSession(res: NextResponse, name: string) {
 
 /** The signed-in person's name, or null. */
 export function currentUser(): string | null {
-  if (!authReady()) return null;
+  if (!authReady() || !storeReady()) return null;
   const [body, mac] = (cookies().get(COOKIE)?.value ?? "").split(".");
-  if (!body || !mac || !same(mac, sign(body))) return null;
+  if (!body || !mac) return null;
   try {
     const { name, exp } = JSON.parse(Buffer.from(body, "base64url").toString()) as { name: string; exp: number };
-    return exp > Date.now() && PEOPLE.includes(name) ? name : null;
+    return PEOPLE.includes(name) && same(mac, sign(body, name)) && exp > Date.now() ? name : null;
   } catch {
     return null;
   }

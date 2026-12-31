@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     console.error("[plan]", error);
     return fail("The plan could not be reached. Try again.", 502);
   }
-  if (!checkPassword(body.password)) return fail("That password is not right.", 401);
+  if (!checkPassword(body.name, body.password)) return fail("That password is not right.", 401);
   const res = NextResponse.json({ ok: true });
   setSession(res, body.name);
   return res;

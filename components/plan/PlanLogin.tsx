@@ -35,15 +35,15 @@ export function PlanLogin() {
       <form onSubmit={submit} className="w-full max-w-sm rounded-xl bg-white p-7">
         <h1 className="text-2xl font-semibold">Go-live plan</h1>
         <label className="mt-6 block text-sm font-medium" htmlFor="name">
-          Who are you?
+          Account
         </label>
-        <select id="name" name="name" className={field}>
+        <select id="name" name="name" autoComplete="username" className={field}>
           {PEOPLE.map((p) => (
             <option key={p}>{p}</option>
           ))}
         </select>
         <label className="mt-4 block text-sm font-medium" htmlFor="password">
-          Shared password
+          Password
         </label>
         <input id="password" name="password" type="password" autoComplete="current-password" required className={field} />
         <p role="alert" className="mt-3 min-h-6 text-sm text-red-700">
