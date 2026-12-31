@@ -37,3 +37,22 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Deploying
 
 Deploy-ready for Vercel as-is (`vercel deploy` or via the Vercel dashboard).
+
+## Private go-live plan (`/plan`)
+
+A password-protected task list at `/plan`, with a summary email every Friday. Its tasks
+are stored in Redis and never in this repository. The page stays switched off until these
+are set in Vercel (Production), followed by a redeploy:
+
+| Setting | Value |
+| --- | --- |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added for you when you connect Upstash Redis from the Vercel Marketplace |
+| `PLAN_PASSWORD` | Shared password, at least 12 characters |
+| `PLAN_SESSION_SECRET` | Random text, at least 32 characters (`openssl rand -hex 32`) |
+| `CRON_SECRET` | Random text, at least 16 characters |
+| `RESEND_API_KEY` | From resend.com, after verifying the sending domain |
+| `PLAN_EMAIL_FROM` | e.g. `Go-live plan <plan@your-verified-domain>` |
+| `PLAN_EMAIL_TO` | Comma-separated addresses that get the weekly email |
+
+Changing `PLAN_PASSWORD` signs everyone out. The email runs at 16:00 UTC on Fridays
+(`vercel.json`); on Vercel's Hobby plan it can arrive at any point in that hour.

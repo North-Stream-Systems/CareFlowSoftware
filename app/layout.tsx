@@ -5,6 +5,7 @@ import { dmSans, heading, jetBrainsMono } from "@/lib/fonts";
 import { siteConfig } from "@/lib/site";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { organizationJsonLd } from "@/lib/structured-data";
 
@@ -68,11 +69,15 @@ export default function RootLayout({
     <html lang="en-GB" className={clsx(heading.variable, dmSans.variable, jetBrainsMono.variable)}>
       <body className="flex min-h-screen flex-col bg-offwhite font-sans text-navy-900 antialiased">
         <JsonLd data={organizationJsonLd()} />
-        <Header />
+        <SiteChrome>
+          <Header />
+        </SiteChrome>
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <Footer />
+        <SiteChrome>
+          <Footer />
+        </SiteChrome>
       </body>
     </html>
   );
